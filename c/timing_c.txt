@@ -1,0 +1,3 @@
+calls 1000000 mean_ns 487.8 median_ns 434.0 p99_ns 755.0 p9999_ns 27022.0 max_ns 613376.0 state_bytes 1744 sink -85592.8
+calls 1000000 mean_ns 405.9 median_ns 367.0 p99_ns 617.0 p9999_ns 29657.0 max_ns 1570977.0 state_bytes 1744 sink -85592.8
+calls 1000000 mean_ns 458.5 median_ns 429.0 p99_ns 640.0 p9999_ns 25693.0 max_ns 1076143.0 state_bytes 1744 sink -85592.8

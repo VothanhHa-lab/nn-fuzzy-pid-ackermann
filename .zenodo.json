@@ -1,0 +1,12 @@
+{
+  "title": "NN-Fuzzy-PID path tracking for Ackermann vehicles: code and data",
+  "upload_type": "software",
+  "description": "Simulation code (Python, C, MATLAB/Simulink), tuned parameters, LMI certificate and raw results for the manuscript 'Neural-network-enhanced Fuzzy-PID path tracking for Ackermann autonomous vehicles with projection-bounded gain adaptation: Lyapunov certification and benchmarking against MPC and sliding-mode control' (Energy Reports, under review).",
+  "creators": [
+    {"name": "Vo, Thanh Ha", "affiliation": "University of Transport and Communications, Hanoi, Vietnam", "orcid": "0000-0003-4023-260X"},
+    {"name": "Vo, Quang Vinh", "affiliation": "Electric Power University, Hanoi, Vietnam"},
+    {"name": "Nguyen, Duy Trung", "affiliation": "Electric Power University, Hanoi, Vietnam"}
+  ],
+  "license": "MIT",
+  "keywords": ["Ackermann vehicle", "path tracking", "fuzzy PID", "neural network", "LMI", "model predictive control"]
+}
