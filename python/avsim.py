@@ -353,23 +353,52 @@ DEFAULT_GAINS = dict(lat=(0.08, 0.01, 0.02), lon=(1.2, 0.3, 0.05),
                      l_s=3.0, Ge_lat=0.5, Gde_lat=1.0, GI_lat=1.0,
                      Ge_lon=2.0, Gde_lon=2.0, GI_lon=4.0)
 
+class RLSKus:
+    """Recursive least-squares estimate of the effective understeer gradient from the
+    steady-cornering relation  delta - L*r/v = K_us * (v*r)  (a_y = v*r), with
+    low-pass filtered signals, exponential forgetting and an excitation threshold.
+    The estimate is clipped to the same interval as the neural feed-forward,
+    K_us0 +/- Delta_K, and returned as theta = (K_hat - K_us0)/Delta_K in [-1, 1]."""
+    def __init__(self, lam=0.998, ay_min=1.0, tau=0.2, P0=1.6e-5, kus0=None, dkus=0.008, Ts=0.01):
+        self.lam, self.ay_min, self.b = lam, ay_min, Ts / (tau + Ts)
+        self.P, self.P0 = P0, P0
+        self.kus0 = KUS0 if kus0 is None else kus0
+        self.dkus = dkus; self.k = self.kus0; self.yf = 0.0; self.phif = 0.0
+    def update(self, delta, r, v, L):
+        v = max(v, 1.0)
+        y = delta - L * r / v; phi = v * r
+        self.yf += self.b * (y - self.yf); self.phif += self.b * (phi - self.phif)
+        if abs(self.phif) >= self.ay_min:
+            g = self.P * self.phif / (self.lam + self.phif * self.P * self.phif)
+            self.k += g * (self.yf - self.phif * self.k)
+            self.P = min((self.P - g * self.phif * self.P) / self.lam, 100 * self.P0)
+            self.k = min(max(self.k, self.kus0 - self.dkus), self.kus0 + self.dkus)
+        return (self.k - self.kus0) / self.dkus
+
+
 def make_controller(name, p, Ts, gains, seed=0, aw=True, nn_kw=None):
     nn_kw = nn_kw or {}
-    if name in ('PID', 'FPID', 'NNFPID', 'NNFPIDg'):
-        mode = {'PID': 'pid', 'FPID': 'fpid', 'NNFPID': 'nnfpid', 'NNFPIDg': 'nnfpid'}[name]
+    if name in ('PID', 'FPID', 'NNFPID', 'NNFPIDg', 'NNPID', 'PIDRLS'):
+        mode = {'PID': 'pid', 'FPID': 'fpid', 'NNFPID': 'nnfpid', 'NNFPIDg': 'nnfpid',
+                'NNPID': 'nnfpid', 'PIDRLS': 'pid'}[name]
         if name == 'NNFPIDg':                    # ablation: gain adaptation only
             nn_kw = dict(nn_kw); nn_kw['n_out'] = 3; nn_kw.pop('eta_ff', None)
         nnl = NNTuner(seed=seed, **nn_kw) if mode == 'nnfpid' else None
         nnv = NNTuner(seed=seed + 1000, **nn_kw) if mode == 'nnfpid' else None
         kb = tuple(gains.get('Kbox_lat', gains.get('Kbox', (0.4, 2.0))))
         kbv = tuple(gains.get('Kbox_lon', gains.get('Kbox', (0.4, 2.0)))); rf = gains.get('rhoF', 0.5)
+        if name == 'NNPID':                      # ablation: neural layer without the fuzzy schedule
+            rf = 0.0
         lat = PIDCore(gains['lat'], Ts, -p['delta_max'], p['delta_max'], aw=aw, mode=mode,
                       Ge=gains['Ge_lat'], Gde=gains['Gde_lat'], GI=gains['GI_lat'], nn=nnl,
                       Kbox=kb, rho=(rf, rf, rf), Tsch=gains.get('Tsch', 0.0))
         lon = PIDCore(gains['lon'], Ts, p['a_min'], p['a_max'], aw=aw, mode=mode,
                       Ge=gains['Ge_lon'], Gde=gains['Gde_lon'], GI=gains['GI_lon'], nn=nnv,
                       Kbox=kbv, rho=(rf, rf, rf), Tsch=gains.get('Tsch', 0.0))
-        return dict(kind='pid', lat=lat, lon=lon)
+        out = dict(kind='pid', lat=lat, lon=lon)
+        if name == 'PIDRLS':                     # PID + understeer gradient estimated by RLS (no NN, no fuzzy)
+            out['rls'] = RLSKus(**gains.get('rls', {}))
+        return out
     if name == 'SMC':
         return dict(kind='smc', lat=SMCLat(L=p['L'], dmax=p['delta_max'], **gains.get('smc_lat', {})),
                     lon=SMCLon(Ts=Ts, amin=p['a_min'], amax=p['a_max'], **gains.get('smc_lon', {})))
@@ -432,6 +461,10 @@ def simulate(ctrl_name, path, vref_fn, T, p_true=None, p_nom=None, dist_fn=None,
             if not ffp.get('use_ff', True):
                 steer_ff = lambda th: (math.atan(p_nom['L'] * kap), np.zeros(2))
                 speed_ff = lambda th: (aff, np.zeros(2))
+            if 'rls' in C:                            # PID + RLS: estimated K_us replaces the learned one
+                th_r = C['rls'].update(x[6], rm, vm, p_nom['L'])
+                _sff = steer_ff
+                steer_ff = lambda th, _sff=_sff, th_r=th_r: (_sff(np.array([th_r, 0.0]))[0], np.zeros(2))
             dcmd = C['lat'].step(ec, None, sched, ff_fn=steer_ff, s_plant=1.0, s_u=-1.0)
             a = C['lon'].step(ev, None, sched, ff_fn=speed_ff, s_plant=-1.0, s_u=1.0)
         elif C['kind'] == 'smc':
@@ -462,7 +495,8 @@ def simulate(ctrl_name, path, vref_fn, T, p_true=None, p_nom=None, dist_fn=None,
             if C['kind'] == 'pid':
                 K = C['lat'].K; log['Kp'].append(K[0]); log['Ki'].append(K[1]); log['Kd'].append(K[2])
                 log['Kpv'].append(C['lon'].K[0])
-                log['th_us'].append(C['lat'].th_ff[0]); log['th_tp'].append(C['lat'].th_ff[1])
+                log['th_us'].append((C['rls'].k - C['rls'].kus0) / C['rls'].dkus if 'rls' in C else C['lat'].th_ff[0])
+                log['th_tp'].append(C['lat'].th_ff[1])
                 log['th_m'].append(C['lon'].th_ff[0])
         if not np.all(np.isfinite(x)) or abs(x[5]) > 3.0:
             diverged = True

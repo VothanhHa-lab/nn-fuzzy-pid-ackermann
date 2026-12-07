@@ -1,5 +1,7 @@
 # NN–Fuzzy–PID path tracking for Ackermann vehicles — code and data
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24918664.svg)](https://doi.org/10.5281/zenodo.24918664)
+
 Code, parameters and raw results for the manuscript
 
 > V. T. Ha, V. Q. Vinh, N. D. Trung, *Neural-network-enhanced Fuzzy–PID path tracking for Ackermann autonomous vehicles with projection-bounded gain adaptation: Lyapunov certification and benchmarking against MPC and sliding-mode control*, submitted to *Energy Reports* (manuscript EGYR-D-26-00675, under review).
@@ -12,6 +14,8 @@ Code, parameters and raw results for the manuscript
 | `python/experiments.py` | Scenarios S1–S6, Monte Carlo cases, sensitivity sweeps |
 | `python/run_campaign.py` | Runs all simulations, writes `results/` |
 | `python/lmi_stability.py`, `python/certify.py` | Closed-loop matrices and the LMI certificate (Theorem 1, Table 4) |
+| `python/certify_discrete.py` | Sampled-data LMI check with the derivative-filter state (Section 4.4) → `results/certificate_discrete.csv` |
+| `python/tune_rls.py`, `python/run_ablation.py` | RLS understeer estimator tuning and the feed-forward ablation (Section 5.8, Table 10) → `results/rls_tuning.csv`, `results/ablation_*.csv` |
 | `python/gains_certified.json` | All tuned and certified parameters used in the paper (Table 3) |
 | `python/make_tables.py`, `python/figures.py`, `python/analyse.py` | Tables 5–9 and Figs. 3–9 from `results/` |
 | `python/certificate/` | Intermediate outputs of the certification runs |
@@ -30,6 +34,10 @@ python run_campaign.py mc       # 60-case Monte Carlo study
 python run_campaign.py sweep    # one-factor sensitivity sweeps
 python run_campaign.py timing   # Python execution time
 python certify.py               # LMI certificate (Table 4)
+python certify_discrete.py      # sampled-data certificate (Section 4.4)
+python tune_rls.py              # RLS parameter grid (separate tuning path)
+python run_ablation.py scen     # PID+RLS and NN-PID, scenarios (Table 10)
+python run_ablation.py mc       # PID+RLS and NN-PID, Monte Carlo (Table 10)
 python make_tables.py           # LaTeX tables -> ../tables
 python figures.py               # Figs. 3-9 -> ../figures
 gcc -O2 -o nnfpid ../c/nnfpid.c -lm && ./nnfpid   # C timing (Table 9)

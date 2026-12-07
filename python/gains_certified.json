@@ -62,5 +62,10 @@
  "nn_nout": 5.0,
  "nn_eta_ff": 0.05,
  "Tsch": 0.3,
- "beta_ff": 1.0
+ "beta_ff": 1.0,
+ "rls": {
+  "lam": 0.98,
+  "ay_min": 0.25,
+  "tau": 0.1
+ }
 }
