@@ -378,9 +378,9 @@ class RLSKus:
 
 def make_controller(name, p, Ts, gains, seed=0, aw=True, nn_kw=None):
     nn_kw = nn_kw or {}
-    if name in ('PID', 'FPID', 'NNFPID', 'NNFPIDg', 'NNPID', 'PIDRLS'):
+    if name in ('PID', 'FPID', 'NNFPID', 'NNFPIDg', 'NNPID', 'PIDRLS', 'NNPIDlat'):
         mode = {'PID': 'pid', 'FPID': 'fpid', 'NNFPID': 'nnfpid', 'NNFPIDg': 'nnfpid',
-                'NNPID': 'nnfpid', 'PIDRLS': 'pid'}[name]
+                'NNPID': 'nnfpid', 'PIDRLS': 'pid', 'NNPIDlat': 'nnfpid'}[name]
         if name == 'NNFPIDg':                    # ablation: gain adaptation only
             nn_kw = dict(nn_kw); nn_kw['n_out'] = 3; nn_kw.pop('eta_ff', None)
         nnl = NNTuner(seed=seed, **nn_kw) if mode == 'nnfpid' else None
@@ -389,9 +389,10 @@ def make_controller(name, p, Ts, gains, seed=0, aw=True, nn_kw=None):
         kbv = tuple(gains.get('Kbox_lon', gains.get('Kbox', (0.4, 2.0)))); rf = gains.get('rhoF', 0.5)
         if name == 'NNPID':                      # ablation: neural layer without the fuzzy schedule
             rf = 0.0
+        rfl = 0.0 if name == 'NNPIDlat' else rf  # ablation: fuzzy schedule removed from the steering loop only
         lat = PIDCore(gains['lat'], Ts, -p['delta_max'], p['delta_max'], aw=aw, mode=mode,
                       Ge=gains['Ge_lat'], Gde=gains['Gde_lat'], GI=gains['GI_lat'], nn=nnl,
-                      Kbox=kb, rho=(rf, rf, rf), Tsch=gains.get('Tsch', 0.0))
+                      Kbox=kb, rho=(rfl, rfl, rfl), Tsch=gains.get('Tsch', 0.0))
         lon = PIDCore(gains['lon'], Ts, p['a_min'], p['a_max'], aw=aw, mode=mode,
                       Ge=gains['Ge_lon'], Gde=gains['Gde_lon'], GI=gains['GI_lon'], nn=nnv,
                       Kbox=kbv, rho=(rf, rf, rf), Tsch=gains.get('Tsch', 0.0))
