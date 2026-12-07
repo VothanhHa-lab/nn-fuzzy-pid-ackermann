@@ -7,8 +7,8 @@ OUT = _os.path.join(_ROOT, 'results'); FIG = _os.path.join(_ROOT, 'figures'); os
 ORDER = ['PID', 'FPID', 'NNFPID', 'SMC', 'MPC']          # time plots (ablation shown in tables/boxplots)
 ORDER_ALL = ['PID', 'FPID', 'NNFPIDg', 'NNFPID', 'SMC', 'MPC']
 NAMES = {'PID': 'PID', 'FPID': 'Fuzzy–PID', 'NNFPIDg': 'NN–F–PID-g', 'NNFPID': 'NN–Fuzzy–PID', 'SMC': 'SMC', 'MPC': 'LTV-MPC'}
-COL = {'NNFPIDg': '#e8a39a', 'PID': '#9a9a9a', 'FPID': '#6f9fc8', 'NNFPID': '#c0392b', 'SMC': '#8e6bb0', 'MPC': '#2e8b57'}
-LW = {c: 1.5 for c in COL}                               # all curves 1.5 pt
+COL = {'NNFPIDg': '#e8a39a', 'PID': '#7f7f7f', 'FPID': '#e69f00', 'NNFPID': '#c0392b', 'SMC': '#0096d6', 'MPC': '#2e8b57'}
+LW = {c: 2.0 for c in COL}                               # all curves 2.0 pt
 LS = {'PID': (0, (1, 1.2)), 'FPID': (0, (5, 2)), 'NNFPIDg': (0, (6, 2, 1, 2)), 'NNFPID': '-',
       'SMC': (0, (4, 1.5, 1, 1.5, 1, 1.5)), 'MPC': (0, (10, 2.5))}   # distinct dash patterns per controller
 
@@ -34,7 +34,7 @@ def fig_tracking():
         ax.axhline(0, color='0.75', lw=0.6, zorder=0)
         ax.set_title(title); ax.set_ylabel('Lateral error (m)'); ax.margins(x=0.01, y=0.08)
     axs[-1].set_xlabel('Time (s)')
-    axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.45), handlelength=1.5)
+    axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.45), handlelength=2.5)
     grid_all(fig); fig.tight_layout(h_pad=0.6)
     return fig
 
@@ -52,18 +52,38 @@ def fig_speed():
     grid_all(fig); fig.tight_layout(h_pad=0.4); return fig
 
 def fig_disturbance():
-    fig, axs = plt.subplots(2, 1, figsize=(7.2, 4.4), sharex=True)
+    fig, axs = plt.subplots(2, 1, figsize=(7.2, 4.8), sharex=True)
     for c in ORDER:
         o = L('S3', c)
         axs[0].plot(o['t'], o['ey'], color=COL[c], lw=LW[c], ls=LS[c], label=NAMES[c])
         axs[1].plot(o['t'], o['vref'] - o['v'], color=COL[c], lw=LW[c], ls=LS[c])
-    axs[0].axvspan(6, 10, color='0.92', zorder=0); axs[1].axvspan(14, 24, color='0.92', zorder=0)
-    axs[0].text(8.0, 0.04, '2 kN gust', fontsize=7, color='0.35', ha='center', va='bottom', transform=axs[0].get_xaxis_transform())
-    axs[1].text(19.0, 0.04, '6 % grade', fontsize=7, color='0.35', ha='center', va='bottom', transform=axs[1].get_xaxis_transform())
+    # event markers instead of shaded bands
+    for x in (6, 10): axs[0].axvline(x, color='k', lw=1.0, ls=(0, (4, 3)), zorder=1)
+    for x in (14, 24): axs[1].axvline(x, color='k', lw=1.0, ls=(0, (4, 3)), zorder=1)
+    kw = dict(fontsize=7, color='k', ha='center', va='bottom')
+    axs[0].annotate('', xy=(6, 0.175), xytext=(10, 0.175), arrowprops=dict(arrowstyle='<->', lw=1.0))
+    axs[0].text(8, 0.18, '2 kN gust', **kw)
+    axs[1].annotate('', xy=(14, 0.27), xytext=(24, 0.27), arrowprops=dict(arrowstyle='<->', lw=1.0))
+    axs[1].text(19, 0.275, '6 % grade (14–24 s)', **kw)
+    # peak values during the gust (seed 1)
+    pk = {}; tp = {}
+    for c in ORDER:
+        o = L('S3', c); m = (o['t'] > 6) & (o['t'] < 11); j = np.argmax(np.abs(o['ey'][m]))
+        pk[c] = float(np.abs(o['ey'][m])[j]); tp[c] = float(o['t'][m][j])
+    akw = dict(fontsize=7, ha='left', va='center')
+    axs[0].annotate(f"SMC {pk['SMC']:.3f} m", xy=(tp['SMC'], pk['SMC']), xytext=(12.0, 0.165), color=COL['SMC'],
+                    arrowprops=dict(arrowstyle='->', lw=0.8, color=COL['SMC']), **akw)
+    axs[0].annotate(f"LTV-MPC {pk['MPC']:.3f} m", xy=(tp['MPC'], pk['MPC']), xytext=(12.0, 0.105), color=COL['MPC'],
+                    arrowprops=dict(arrowstyle='->', lw=0.8, color=COL['MPC']), **akw)
+    axs[0].annotate(f"PID family\n{min(pk[c] for c in ('PID','FPID','NNFPID')):.3f}–{max(pk[c] for c in ('PID','FPID','NNFPID')):.3f} m",
+                    xy=(tp['NNFPID'], pk['NNFPID']), xytext=(0.2, 0.15), color=COL['NNFPID'],
+                    arrowprops=dict(arrowstyle='->', lw=0.8, color=COL['NNFPID']), **akw)
+    axs[0].text(13.0, -0.140, 'SMC: offset of up to 0.12 m after the gust', fontsize=7, color=COL['SMC'], ha='left', va='top')
+    axs[1].text(0.3, -0.20, 'all controllers: 0.19–0.20 m/s\nat grade onset and end', fontsize=7, color='k', ha='left', va='center')
     axs[0].set_ylabel('Lateral error (m)'); axs[1].set_ylabel('Speed error (m/s)'); axs[1].set_xlabel('Time (s)')
     axs[0].set_title('Crosswind gust and road grade at 15 m/s')
-    axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.42), handlelength=1.5)
-    for ax in axs: ax.margins(y=0.1)
+    axs[0].set_ylim(-0.175, 0.22); axs[1].set_ylim(-0.26, 0.32)
+    axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.42), handlelength=2.5)
     grid_all(fig); fig.tight_layout(h_pad=0.4); return fig
 
 def fig_friction():
@@ -83,7 +103,7 @@ def fig_friction():
     for j in (0, 1): axs[0, j].set_ylim(ylim); axs[1, j].set_ylim(-1.1, 3.1)
     axs[0, 1].tick_params(labelleft=False); axs[1, 1].tick_params(labelleft=False)
     axs[0, 0].set_ylabel('Lateral error (m)'); axs[1, 0].set_ylabel('Adapted / nominal value')
-    axs[0, 0].legend(ncol=5, loc='upper center', bbox_to_anchor=(1.04, 1.42), handlelength=1.5)
+    axs[0, 0].legend(ncol=5, loc='upper center', bbox_to_anchor=(1.04, 1.42), handlelength=2.5)
     axs[1, 0].legend(ncol=2, loc='upper left')
     grid_all(fig); fig.tight_layout(h_pad=0.5); return fig
 
@@ -119,7 +139,7 @@ def fig_sweeps():
             ax.fill_between(xs, lo, hi, color=COL[c], alpha=0.12, lw=0)
         ax.set_xlabel(lab); ax.set_yscale('log')
     axs[0].set_ylabel('Lateral RMSE (m)')
-    axs[0].legend(ncol=5, loc='upper left', bbox_to_anchor=(0.0, 1.28), handlelength=1.5)
+    axs[0].legend(ncol=5, loc='upper left', bbox_to_anchor=(0.0, 1.28), handlelength=2.5)
     grid_all(fig); fig.tight_layout(w_pad=0.3); return fig
 
 def fig_aw():
