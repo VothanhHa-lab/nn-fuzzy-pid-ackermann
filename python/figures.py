@@ -39,17 +39,45 @@ def fig_tracking():
     return fig
 
 def fig_speed():
-    fig, axs = plt.subplots(2, 1, figsize=(7.2, 4.4), sharex=True, gridspec_kw=dict(height_ratios=[1.4, 1]))
-    o = L('S2', 'PID'); axs[0].plot(o['t'], o['vref'], color='k', lw=1.0, ls=(0, (2, 3)), label='Reference')
+    """Top: full speed history; bottom: zoomed windows after the acceleration and the deceleration step."""
+    fig = plt.figure(figsize=(7.2, 5.6))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.15], hspace=0.45, wspace=0.28)
+    ax0 = fig.add_subplot(gs[0, :]); axa = fig.add_subplot(gs[1, 0]); axd = fig.add_subplot(gs[1, 1])
+    o = L('S2', 'PID'); ax0.plot(o['t'], o['vref'], color='k', lw=1.0, ls=(0, (2, 3)), label='Reference')
     for c in ORDER:
-        o = L('S2', c); axs[0].plot(o['t'], o['v'], color=COL[c], lw=LW[c], ls=LS[c], label=NAMES[c])
-        axs[1].plot(o['t'], o['vref'] - o['v'], color=COL[c], lw=LW[c], ls=LS[c])
-    for ax in axs: ax.axvline(12, color='0.6', lw=0.8, ls=':')
-    axs[0].text(12.2, 6.3, 'mass +25 %', fontsize=7, color='0.35')
-    axs[0].set_ylabel('Speed (m/s)'); axs[1].set_ylabel('Speed error (m/s)'); axs[1].set_xlabel('Time (s)')
-    axs[0].set_title('Speed steps 6–10–7 m/s with an unannounced 25 % mass increase, μ = 0.7')
-    axs[0].legend(ncol=2, loc='lower right', bbox_to_anchor=(1.0, 0.02)); axs[1].margins(y=0.08); axs[0].set_ylim(4.5, 11.5)
-    grid_all(fig); fig.tight_layout(h_pad=0.4); return fig
+        o = L('S2', c); t = o['t']; v = o['v']
+        for ax in (ax0, axa, axd):
+            ax.plot(t, v, color=COL[c], lw=LW[c], ls=LS[c], label=NAMES[c] if ax is ax0 else None)
+    for ax in (axa, axd):
+        o = L('S2', 'PID'); ax.plot(o['t'], o['vref'], color='k', lw=1.0, ls=(0, (2, 3)))
+    ax0.axvline(12, color='0.4', lw=1.0, ls=':'); ax0.text(12.2, 6.3, 'mass +25 %', fontsize=7, color='0.3')
+    # zoom windows marked on the overview
+    for (x0, x1) in ((5.0, 9.0), (19.5, 24.5)):
+        ax0.axvspan(x0, x1, facecolor='none', edgecolor='0.35', lw=0.8, ls='--')
+    ax0.text(7.0, 11.25, '(b)', fontsize=7, ha='center'); ax0.text(22.0, 11.25, '(c)', fontsize=7, ha='center')
+    axa.set_xlim(5.0, 9.0); axa.set_ylim(9.0, 10.3)
+    axd.set_xlim(19.5, 24.5); axd.set_ylim(6.5, 7.75)
+    # minimum speed after the deceleration step (seed 1)
+    mins = {}
+    for c in ORDER:
+        o = L('S2', c); m = (o['t'] > 20) & (o['t'] < 27); mins[c] = float(o['v'][m].min())
+    txt = '\n'.join(f"{NAMES[c]}: {mins[c]:.2f} m/s" for c in ['PID', 'FPID', 'NNFPID', 'SMC', 'MPC'])
+    axd.text(0.98, 0.96, 'minimum speed\n' + txt, transform=axd.transAxes, fontsize=7, ha='right', va='top',
+             bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='0.6', lw=0.6))
+    maxs = {}
+    for c in ORDER:
+        o = L('S2', c); m = (o['t'] > 5) & (o['t'] < 12); maxs[c] = float(o['v'][m].max())
+    txt2 = '\n'.join(f"{NAMES[c]}: {maxs[c]:.2f} m/s" for c in ['PID', 'FPID', 'NNFPID', 'SMC', 'MPC'])
+    axa.text(0.98, 0.04, 'maximum speed\n' + txt2, transform=axa.transAxes, fontsize=7, ha='right', va='bottom',
+             bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='0.6', lw=0.6))
+    ax0.set_ylabel('Speed (m/s)'); ax0.set_xlabel('Time (s)'); ax0.set_ylim(4.5, 11.6)
+    axa.set_ylabel('Speed (m/s)')
+    for ax in (axa, axd): ax.set_xlabel('Time (s)')
+    ax0.set_title('(a) Speed steps 6–10–7 m/s, unannounced 25 % mass increase at 12 s, μ = 0.7')
+    axa.set_title('(b) Acceleration step 6→10 m/s')
+    axd.set_title('(c) Deceleration step 10→7 m/s')
+    ax0.legend(ncol=3, loc='upper center', bbox_to_anchor=(0.5, 1.62), handlelength=2.5)
+    grid_all(fig); return fig
 
 def fig_disturbance():
     fig, axs = plt.subplots(2, 1, figsize=(7.2, 4.8), sharex=True)
