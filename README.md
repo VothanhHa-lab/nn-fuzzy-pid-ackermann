@@ -15,14 +15,15 @@ Code, parameters and raw results for the manuscript
 | `python/run_campaign.py` | Runs all simulations, writes `results/` |
 | `python/lmi_stability.py`, `python/certify.py` | Closed-loop matrices and the LMI certificate (Theorem 1, Table 4) |
 | `python/certify_discrete.py` | Sampled-data LMI check with the derivative-filter state (Section 4.4) → `results/certificate_discrete.csv` |
-| `python/run_fuzzy_eval.py` | Fuzzy-schedule evaluation: NN-PID and NN-PID-lat (Section 5.9, Table 11) → `results/fuzzy_eval_*.csv` |
-| `python/tune_rls.py`, `python/run_ablation.py` | RLS understeer estimator tuning and the feed-forward ablation (Section 5.8, Table 10) → `results/rls_tuning.csv`, `results/ablation_*.csv` |
+| `python/run_fuzzy_eval.py` | Fuzzy-schedule evaluation: NN-PID and NN-PID-lat (Section 5.4, Table 11) → `results/fuzzy_eval_*.csv` |
+| `python/tune_rls.py`, `python/run_ablation.py` | RLS understeer estimator tuning and the feed-forward ablation (Section 5.4, Table 10) → `results/rls_tuning.csv`, `results/ablation_*.csv` |
 | `python/gains_certified.json` | All tuned and certified parameters used in the paper (Table 3) |
 | `python/make_tables.py`, `python/figures.py`, `python/analyse.py` | Tables 5–9 and Figs. 3–9 from `results/` |
+| `python/mc_envelope.py` | Classification of the Monte Carlo failures against the certified envelope (Section 5.3) → `results/mc_envelope.csv` |
 | `python/certificate/` | Intermediate outputs of the certification runs |
 | `c/nnfpid.c`, `c/timing_c.txt` | C implementation of one steering-loop step and its timing (Table 9) |
 | `results/` | Raw per-run results (CSV) behind every table and figure |
-| `matlab_simulink/` | MATLAB R2024a / Simulink version of the plant and all six controllers (see `README_VI.md`), and the script that redraws Fig. S6 from the authors' Simscape model logs (`figS6/`) |
+| `matlab_simulink/` | MATLAB R2024a / Simulink version of the plant and all six controllers (see `README_VI.md`) |
 
 ## Reproduce
 
@@ -44,6 +45,7 @@ python run_fuzzy_eval.py aw     # fuzzy-schedule evaluation, actuator-limit test
 python run_fuzzy_eval.py mc     # fuzzy-schedule evaluation, Monte Carlo
 python make_tables.py           # LaTeX tables -> ../tables
 python figures.py               # Figs. 3-9 -> ../figures
+python mc_envelope.py           # Monte Carlo envelope check (Section 5.3)
 gcc -O2 -o nnfpid ../c/nnfpid.c -lm && ./nnfpid   # C timing (Table 9)
 ```
 

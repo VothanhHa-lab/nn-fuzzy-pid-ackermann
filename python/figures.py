@@ -1,7 +1,7 @@
 import os as _os
 _BASE = _os.path.dirname(_os.path.abspath(__file__))
 _ROOT = _os.path.dirname(_BASE)
-# Figure code: python figures.py draws Figs. 3-9 from ../results (run run_campaign.py first).
+# Figure code: draws Figs. 3-9 from ../results (run run_campaign.py first).
 import numpy as np, pandas as pd, matplotlib.pyplot as plt, os
 OUT = _os.path.join(_ROOT, 'results'); FIG = _os.path.join(_ROOT, 'figures'); os.makedirs(FIG, exist_ok=True)
 ORDER = ['PID', 'FPID', 'NNFPID', 'SMC', 'MPC']          # time plots (ablation shown in tables/boxplots)
@@ -26,13 +26,13 @@ def save(fig, name):
 def fig_tracking():
     """Fig: S1 nominal, S5a hairpin, S5b slalom lateral error; 3 rows x 1 col shared style."""
     fig, axs = plt.subplots(3, 1, figsize=(7.2, 6.2), sharex=False)
-    for ax, (sc, title) in zip(axs, [('S1', 'Nominal mixed path, 15 m/s, μ = 0.9 (S1)'),
-                                     ('S5a', 'Hairpin, R = 15 m, 7 m/s (S5a)'),
+    for ax, (sc, title) in zip(axs, [('S1', r'Nominal mixed path, 15 m/s, $\mu$ = 0.9 (S1)'),
+                                     ('S5a', r'Hairpin, $R$ = 15 m, 7 m/s (S5a)'),
                                      ('S5b', 'Slalom, peak curvature 1/25 m⁻¹, 12 m/s (S5b)')]):
         for c in ORDER:
             o = L(sc, c); ax.plot(o['t'], o['ey'], color=COL[c], lw=LW[c], ls=LS[c], label=NAMES[c], zorder=3 if c == 'NNFPID' else 2)
         ax.axhline(0, color='0.75', lw=0.6, zorder=0)
-        ax.set_title(title); ax.set_ylabel('Lateral error (m)'); ax.margins(x=0.01, y=0.08)
+        ax.set_title(title); ax.set_ylabel(r'Lateral error $e_y$ (m)'); ax.margins(x=0.01, y=0.08)
     axs[-1].set_xlabel('Time (s)')
     axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.45), handlelength=2.5)
     grid_all(fig); fig.tight_layout(h_pad=0.6)
@@ -43,7 +43,7 @@ def fig_speed():
     fig = plt.figure(figsize=(7.2, 5.6))
     gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.15], hspace=0.45, wspace=0.28)
     ax0 = fig.add_subplot(gs[0, :]); axa = fig.add_subplot(gs[1, 0]); axd = fig.add_subplot(gs[1, 1])
-    o = L('S2', 'PID'); ax0.plot(o['t'], o['vref'], color='k', lw=1.0, ls=(0, (2, 3)), label='Reference')
+    o = L('S2', 'PID'); ax0.plot(o['t'], o['vref'], color='k', lw=1.0, ls=(0, (2, 3)), label=r'Reference $v_\mathrm{ref}$')
     for c in ORDER:
         o = L('S2', c); t = o['t']; v = o['v']
         for ax in (ax0, axa, axd):
@@ -70,12 +70,12 @@ def fig_speed():
     txt2 = '\n'.join(f"{NAMES[c]}: {maxs[c]:.2f} m/s" for c in ['PID', 'FPID', 'NNFPID', 'SMC', 'MPC'])
     axa.text(0.98, 0.04, 'maximum speed\n' + txt2, transform=axa.transAxes, fontsize=7, ha='right', va='bottom',
              bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='0.6', lw=0.6))
-    ax0.set_ylabel('Speed (m/s)'); ax0.set_xlabel('Time (s)'); ax0.set_ylim(4.5, 11.6)
-    axa.set_ylabel('Speed (m/s)')
+    ax0.set_ylabel(r'Speed $v$ (m/s)'); ax0.set_xlabel('Time (s)'); ax0.set_ylim(4.5, 11.6)
+    axa.set_ylabel(r'Speed $v$ (m/s)')
     for ax in (axa, axd): ax.set_xlabel('Time (s)')
-    ax0.set_title('(a) Speed steps 6–10–7 m/s, unannounced 25 % mass increase at 12 s, μ = 0.7')
-    axa.set_title('(b) Acceleration step 6→10 m/s')
-    axd.set_title('(c) Deceleration step 10→7 m/s')
+    ax0.set_title(r'(a) Speed steps 6–10–7 m/s, unannounced 25 % mass increase at 12 s, $\mu$ = 0.7')
+    axa.set_title('(b) Acceleration step from 6 to 10 m/s')
+    axd.set_title('(c) Deceleration step from 10 to 7 m/s')
     ax0.legend(ncol=3, loc='upper center', bbox_to_anchor=(0.5, 1.62), handlelength=2.5)
     grid_all(fig); return fig
 
@@ -108,7 +108,7 @@ def fig_disturbance():
                     arrowprops=dict(arrowstyle='->', lw=0.8, color=COL['NNFPID']), **akw)
     axs[0].text(13.0, -0.140, 'SMC: offset of up to 0.12 m after the gust', fontsize=7, color=COL['SMC'], ha='left', va='top')
     axs[1].text(0.3, -0.20, 'all controllers: 0.19–0.20 m/s\nat grade onset and end', fontsize=7, color='k', ha='left', va='center')
-    axs[0].set_ylabel('Lateral error (m)'); axs[1].set_ylabel('Speed error (m/s)'); axs[1].set_xlabel('Time (s)')
+    axs[0].set_ylabel(r'Lateral error $e_y$ (m)'); axs[1].set_ylabel(r'Speed error $e_v$ (m/s)'); axs[1].set_xlabel('Time (s)')
     axs[0].set_title('Crosswind gust and road grade at 15 m/s')
     axs[0].set_ylim(-0.175, 0.22); axs[1].set_ylim(-0.26, 0.32)
     axs[0].legend(ncol=5, loc='upper center', bbox_to_anchor=(0.5, 1.42), handlelength=2.5)
@@ -125,20 +125,20 @@ def fig_friction():
             axs[1, j].plot(o['t'], o[k] / k0, color=COL['NNFPID'], ls=ls, lw=1.5, label=f'${k[0]}_{k[1]}/K_{{{k[1]}0}}$')
         axs[1, j].plot(o['t'], 1 + 0.008 * o['th_us'] / 0.004125874125874124, color='#2c3e50', lw=1.5, ls=(0, (6, 2, 1, 2)), label=r'$\hat K_{us}/K_{us,0}$')
         axs[1, j].axhline(0.8, color='0.6', lw=0.6); axs[1, j].axhline(1.2, color='0.6', lw=0.6)
-        axs[0, j].set_title(f'S-curve, R = 40 m, 12 m/s, μ = {mu}')
+        axs[0, j].set_title(f'S-curve, $R$ = 40 m, 12 m/s, $\\mu$ = {mu}')
         axs[1, j].set_xlabel('Time (s)')
     ylim = (min(axs[0, 0].get_ylim()[0], axs[0, 1].get_ylim()[0]), max(axs[0, 0].get_ylim()[1], axs[0, 1].get_ylim()[1]))
     for j in (0, 1): axs[0, j].set_ylim(ylim); axs[1, j].set_ylim(-1.1, 3.1)
     axs[0, 1].tick_params(labelleft=False); axs[1, 1].tick_params(labelleft=False)
-    axs[0, 0].set_ylabel('Lateral error (m)'); axs[1, 0].set_ylabel('Adapted / nominal value')
+    axs[0, 0].set_ylabel(r'Lateral error $e_y$ (m)'); axs[1, 0].set_ylabel('Adapted / nominal value')
     axs[0, 0].legend(ncol=5, loc='upper center', bbox_to_anchor=(1.04, 1.42), handlelength=2.5)
     axs[1, 0].legend(ncol=2, loc='upper left')
     grid_all(fig); fig.tight_layout(h_pad=0.5); return fig
 
 def fig_mc():
     d = pd.read_csv(f'{OUT}/montecarlo_raw.csv')
-    mets = [('lat_rmse', 'Lateral RMSE (m)'), ('lat_max', 'Max |lateral error| (m)'),
-            ('steer_rate_rms_dps', 'RMS steering rate (°/s)'), ('E_trac_kJ', 'Traction energy (kJ)')]
+    mets = [('lat_rmse', r'RMSE $e_y$ (m)'), ('lat_max', r'max$|e_y|$ (m)'),
+            ('steer_rate_rms_dps', r'$\dot\delta_\mathrm{rms}$ (°/s)'), ('E_trac_kJ', 'Traction energy (kJ)')]
     fig, axs = plt.subplots(1, 4, figsize=(7.2, 2.7))
     for ax, (m, lab) in zip(axs, mets):
         data = [d[d.ctrl == c][m].values for c in ORDER_ALL]
@@ -147,15 +147,15 @@ def fig_mc():
         rng = np.random.default_rng(0)
         for i, (v, c) in enumerate(zip(data, ORDER_ALL)):
             ax.scatter(i + 1 + rng.uniform(-0.15, 0.15, len(v)), v, s=4, color=COL[c], alpha=0.6, lw=0, zorder=3)
-        ax.set_xticks(range(1, 7)); ax.set_xticklabels(['PID', 'F-PID', 'NN-F-g', 'NN-F', 'SMC', 'MPC'], rotation=60)
+        ax.set_xticks(range(1, 7)); ax.set_xticklabels(['PID', 'F-PID', 'NN-F-PID-g', 'NN-F-PID', 'SMC', 'MPC'], rotation=60)
         if m in ('lat_rmse', 'lat_max'): ax.set_yscale('log')
         ax.set_title(lab)
     grid_all(fig); fig.tight_layout(w_pad=0.6); return fig
 
 def fig_sweeps():
     d = pd.read_csv(f'{OUT}/sweeps_raw.csv')
-    spec = [('mu', 'Road friction μ'), ('mass', 'Mass / nominal'), ('speed', 'Speed (m/s)'),
-            ('wind', 'Crosswind (kN)'), ('noise', 'Noise multiplier')]
+    spec = [('mu', r'Road friction $\mu$'), ('mass', r'Mass $m$ / nominal'), ('speed', r'Speed $v$ (m/s)'),
+            ('wind', r'Crosswind $F_w$ (kN)'), ('noise', 'Noise multiplier')]
     fig, axs = plt.subplots(1, 5, figsize=(7.2, 2.5), sharey=True)
     for ax, (var, lab) in zip(axs, spec):
         x = d[d['var'] == var]
@@ -166,7 +166,7 @@ def fig_sweeps():
             ax.plot(xs, mu, color=COL[c], lw=LW[c], ls=LS[c], marker='o', ms=3, label=NAMES[c])
             ax.fill_between(xs, lo, hi, color=COL[c], alpha=0.12, lw=0)
         ax.set_xlabel(lab); ax.set_yscale('log')
-    axs[0].set_ylabel('Lateral RMSE (m)')
+    axs[0].set_ylabel(r'RMSE $e_y$ (m)')
     axs[0].legend(ncol=5, loc='upper left', bbox_to_anchor=(0.0, 1.28), handlelength=2.5)
     grid_all(fig); fig.tight_layout(w_pad=0.3); return fig
 
@@ -181,15 +181,6 @@ def fig_aw():
         ax.axhline(0, color='0.75', lw=0.6, zorder=0)
         ax.set_title('With back-calculation anti-windup' if aw else 'Without anti-windup (PID family)')
         ax.set_xlabel('Time (s)'); ax.set_xlim(0, 12)
-    axs[0].set_ylabel('Lateral error (m)'); axs[1].set_ylabel('Lateral error (m)')
+    axs[0].set_ylabel(r'Lateral error $e_y$ (m)'); axs[1].set_ylabel(r'Lateral error $e_y$ (m)')
     axs[0].legend(loc='upper right', ncol=1)
     grid_all(fig); fig.tight_layout(); return fig
-
-
-if __name__ == '__main__':
-    import matplotlib
-    matplotlib.use('Agg')
-    plt.rcParams.update({'font.size': 8, 'axes.spines.top': False, 'axes.spines.right': False,
-                         'savefig.dpi': 400, 'savefig.bbox': 'tight'})
-    for fn in (fig_tracking, fig_speed, fig_disturbance, fig_friction, fig_mc, fig_sweeps, fig_aw):
-        f = fn(); print(save(f, fn.__name__)); plt.close(f)

@@ -43,8 +43,9 @@ Scenario & {' & '.join(HDR)}\\\\\\midrule
     return m, s
 
 def tab_speed(m, s):
-    cols = [('step1_overshoot_pct', 'Overshoot, 6$\\to$10 m/s (\\%)', 1), ('step1_settle_s', 'Settling to 2\\%, 6$\\to$10 m/s (s)', 2),
-            ('load_max_dev', 'Max $|e_v|$ after +25\\% mass (m/s)', 3), ('step2_overshoot_pct', 'Overshoot, 10$\\to$7 m/s (\\%)', 1),
+    cols = [('v_rmse', 'Speed RMSE (m/s)', 2), ('step1_overshoot_pct', 'Overshoot, step from 6 to 10 m/s (\\%)', 1), ('step1_settle_s', 'Settling to 2\\%, step from 6 to 10 m/s (s)', 2),
+            ('load_max_dev', 'Max $|e_v|$ after +25\\% mass (m/s)', 3), ('step2_overshoot_pct', 'Overshoot, step from 10 to 7 m/s (\\%)', 1),
+            ('step2_settle_s', 'Settling to 2\\%, step from 10 to 7 m/s (s)', 2),
             ('E_trac_kJ', 'Traction energy (kJ)', 1)]
     rows = []
     for k, lab, nd in cols:
