@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this code or data, please cite it as below."
 title: "NN-Fuzzy-PID path tracking for Ackermann vehicles: code and data"
-version: 1.1.0
-doi: 10.5281/zenodo.24918664
+version: 1.1.1
+doi: 10.5281/zenodo.25001567
 license: MIT
 authors:
   - family-names: Vo

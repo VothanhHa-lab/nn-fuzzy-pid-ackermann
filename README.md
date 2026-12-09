@@ -1,6 +1,6 @@
 # NN–Fuzzy–PID path tracking for Ackermann vehicles — code and data
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24918664.svg)](https://doi.org/10.5281/zenodo.24918664)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001567.svg)](https://doi.org/10.5281/zenodo.25001567)
 
 Code, parameters and raw results for the manuscript
 
